@@ -149,28 +149,48 @@
 .round-results-table th:first-child,
 .round-results-table td:first-child {
   position: sticky;
+  top: 0;
   left: 0;
   z-index: 4;
   min-width: 140px;
   text-align: left;
   background: var(--bg-panel);
-  /* Ensure opaque background so content doesn't show through during scroll */
+  /* Ensure fully opaque background — no transparency */
   background-color: var(--bg-panel);
   will-change: left;
+  /* Create explicit stacking context for opacity isolation */
+  isolation: isolate;
 }
 
 /* Sigma column — positioned right after the team column, highest z-index */
-.round-results-table .sigma-header,
-.round-results-table .sigma-cell {
+/* Header higher than cells (like team column: th=5, td=4) */
+.round-results-table .sigma-header {
   position: sticky;
+  top: 0;
   left: 140px; /* width of team column - stays right after frozen team column */
-  z-index: 20;
+  z-index: 101; /* header выше ячеек данных */
   min-width: 42px;
   width: 42px;
   max-width: 48px;
   text-align: center;
   background: var(--bg-panel);
-  /* Ensure opaque background so content doesn't show through during scroll */
+  /* Ensure fully opaque background — no transparency */
+  background-color: var(--bg-panel);
+  /* Create explicit stacking context */
+  isolation: isolate;
+}
+
+.round-results-table .sigma-cell {
+  position: sticky;
+  top: 0;
+  left: 140px; /* width of team column - stays right after frozen team column */
+  z-index: 100; /* данные ниже заголовка */
+  min-width: 42px;
+  width: 42px;
+  max-width: 48px;
+  text-align: center;
+  background: var(--bg-panel);
+  /* Ensure fully opaque background — no transparency */
   background-color: var(--bg-panel);
   will-change: left;
   /* Create explicit stacking context */
@@ -215,25 +235,81 @@
 .summary-table th {
   position: sticky;
   top: 0;
-  z-index: 3;
+  z-index: 50; /* весь заголовок выше всех ячеек данных */
   background: var(--bg-panel);
   color: var(--c-green);
   font-size: 9px;
   letter-spacing: 1px;
 }
 
+/* Team column — sticky first column (header above cells like in main table) */
 .summary-table th:first-child,
 .summary-table td:first-child {
+  position: sticky;
+  top: 0;
+  left: 0;
   min-width: 100px;
   max-width: 120px;
   width: 100px;
   text-align: left;
   background: var(--bg-panel);
+  /* Ensure fully opaque background — no transparency at all */
   background-color: var(--bg-panel);
+  /* Force opaque rendering */
+  opacity: 1;
+  /* Create explicit stacking context */
+  isolation: isolate;
 }
 
 .summary-table th:first-child {
-  z-index: 4;
+  z-index: 60; /* header highest */
+}
+
+.summary-table td:first-child {
+  z-index: 55; /* cells below header but above everything else */
+}
+
+/* Σ column — sticky second column in summary table */
+/* Header above cells (z-index: 51 for header, 50 for cells) */
+.summary-table .sigma-header {
+  position: sticky;
+  top: 0;
+  left: 100px; /* width of team column */
+  min-width: 36px;
+  max-width: 48px;
+  width: 36px;
+  text-align: center;
+  background: var(--bg-panel);
+  background-color: var(--bg-panel);
+  /* Ensure fully opaque background — no transparency */
+  isolation: isolate;
+  z-index: 51; /* header выше ячеек данных */
+}
+
+.summary-table .sigma-cell {
+  position: sticky;
+  top: 0;
+  left: 100px; /* width of team column */
+  min-width: 36px;
+  max-width: 48px;
+  width: 36px;
+  text-align: center;
+  background: var(--bg-panel);
+  background-color: var(--bg-panel);
+  /* Ensure fully opaque background — no transparency */
+  isolation: isolate;
+  z-index: 50; /* данные на уровне общего заголовка */
+}
+
+/* Round total cells in summary table body — sticky when scrolling horizontally */
+.summary-table .summary-cell.round-total-cell {
+  position: sticky;
+  left: 136px; /* team column (100px) + sigma column (36px) */
+  background: var(--bg-panel);
+  background-color: var(--bg-panel);
+  /* Ensure fully opaque background */
+  isolation: isolate;
+  z-index: 2;
 }
 
 .summary-table td {
@@ -272,12 +348,16 @@
   font-weight: bold;
   max-width: 110px;
   overflow: hidden;
+  z-index: 3;
   text-overflow: ellipsis;
 }
 
 /* Summary table headers and cells */
 .summary-table th.round-total-header,
 .summary-table .round-total-header {
+  position: sticky;
+  top: 0;
+  left: 136px; /* team column (100px) + sigma column (36px) */
   background: var(--bg-panel);
   color: var(--c-amber);
   font-size: 9px;
@@ -287,6 +367,9 @@
   min-width: 36px;
   width: 36px;
   max-width: 48px;
+  z-index: 3;
+  /* Ensure fully opaque background */
+  isolation: isolate;
 }
 
 .summary-table .summary-cell {
@@ -317,7 +400,7 @@
 
 /* The team header spans two rows, needs highest z-index */
 .round-results-table th.team-header {
-  z-index: 5;
+  z-index: 150;
 }
 
 
@@ -335,6 +418,8 @@
   vertical-align: middle;
   min-width: 36px;
   z-index: 2;
+  /* Ensure fully opaque background */
+  isolation: isolate;
   /* Height is defined by --header-row-1-height variable */
 }
 
@@ -351,6 +436,8 @@
   min-width: 36px;
   max-width: 48px;
   z-index: 3;
+  /* Ensure fully opaque background */
+  isolation: isolate;
 }
 
 /* Total header (row 2) — positioned below row 1 */
@@ -366,6 +453,8 @@
   min-width: 36px;
   max-width: 48px;
   z-index: 3;
+  /* Ensure fully opaque background */
+  isolation: isolate;
 }
 
 /* Team header (spans both header rows) */
