@@ -650,6 +650,10 @@ function renderReveal() {
     total: 0
   };
 
+  // Determine if this is the last question in the round/order
+  const isLastQuestion = q.qNum >= (q.total || 0);
+  const roundNumber = q.roundNumber || '—';
+
   stage.innerHTML = `
     <div class="pad">
       ${headerRow('reveal')}
@@ -686,9 +690,23 @@ function renderReveal() {
         </div>
       </div>
 
+      ${isLastQuestion
+        ? `<div class="round-finished-message">
+             Тур ${roundNumber} закончился. Ожидайте начало следующего тура
+           </div>`
+        : ''}
+
       <div class="foot-hint">
         ОПЕРАТОР ▸ СЛЕДУЮЩИЙ ВОПРОС
       </div>
+
+      ${isLastQuestion
+        ? `<div class="results-button-container">
+             <button class="results-button" onclick="window.location.href='/results?round=${roundNumber}'">
+               Результаты
+             </button>
+           </div>`
+        : ''}
     </div>
   `;
 }

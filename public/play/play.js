@@ -365,6 +365,14 @@ function applySnapshot(snap) {
       countdown.stop();
       resetFreeAnswerState();
 
+      // Show round-finished message after the last question in a round
+      // Note: This is done here (not in questionEnd) because stateChange('REVEAL')
+      // fires before questionEnd, ensuring the message appears on the visible screen.
+      if (snap.question && snap.question.qNum >= (snap.question.total || 0)) {
+        const roundNumber = snap.question.roundNumber || '—';
+        showRoundFinishedMessage(roundNumber);
+      }
+
       if (snap.lastResult) {
         renderResult(snap.lastResult);
       } else {
@@ -656,19 +664,77 @@ socket.on('answerAck', payload => {
 });
 
 socket.on('questionEnd', data => {
-  cancelDraftSync();
-  countdown.stop();
+      cancelDraftSync();
+      countdown.stop();
 
-  $('q-answer').disabled = true;
-  $('btn-submit-answer').disabled = true;
-  $('q-warning').hidden = true;
+      $('q-answer').disabled = true;
+      $('btn-submit-answer').disabled = true;
+      $('q-warning').hidden = true;
 
-  // If the question was restarted, reset state for the new attempt
-  if (data && data.restarted) {
-    resetFreeAnswerState();
-    // The server will send a new questionStart after this
+      // If the question was restarted, reset state for the new attempt
+      if (data && data.restarted) {
+        resetFreeAnswerState();
+        // Clean up any previously shown round-finished message
+        const existingMsg = $('round-finished-message');
+        if (existingMsg) {
+          existingMsg.remove();
+        }
+        const existingBtn = $('results-button');
+        if (existingBtn) {
+          existingBtn.remove();
+        }
+        // The server will send a new questionStart after this
+      }
+      // Note: Last-question detection is handled in the REVEAL state handler
+      // to ensure the message appears on the visible screen
+    });
+
+function showRoundFinishedMessage(roundNumber) {
+  // Clean up any previously shown message
+  const existingMsg = $('round-finished-message');
+  if (existingMsg) {
+    existingMsg.remove();
   }
-});
+  const existingBtn = $('results-button');
+  if (existingBtn) {
+    existingBtn.remove();
+  }
+
+  // Create message div
+  const msgDiv = document.createElement('div');
+  msgDiv.id = 'round-finished-message';
+  msgDiv.textContent = `Тур ${roundNumber} закончился. Ожидайте начало следующего тура`;
+  msgDiv.style.cssText = `
+    text-align: center;
+    margin: 2rem 0;
+    font-size: 1.2rem;
+    color: #666;
+  `;
+
+  // Create results button
+  const resultsBtn = document.createElement('button');
+  resultsBtn.id = 'results-button';
+  resultsBtn.textContent = 'Результаты';
+  resultsBtn.style.cssText = `
+    display: inline-block;
+    padding: 0.5rem 1rem;
+    background: #4a90e2;
+    color: white;
+    text-decoration: none;
+    border-radius: 4px;
+    font-size: 1rem;
+  `;
+  resultsBtn.onclick = () => {
+    window.location.href = `/results?round=${roundNumber}`;
+  };
+
+  // Insert into the round-finished-container in the s-result screen
+  const container = $('round-finished-container');
+  if (container) {
+    container.appendChild(msgDiv);
+    container.appendChild(resultsBtn);
+  }
+}
 
 // ---- reveal / podium ----
 
