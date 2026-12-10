@@ -833,7 +833,6 @@ function printBanner() {
           : '  [только с этого компьютера]'
       ),
     '',
-    `  ПИН               ${session.pin}`,
     `  СЕССИЯ            ${sessionId}` + (restoredFromSession ? ' (restored)' : '')
   ].join('\n'));
 
