@@ -565,10 +565,11 @@ function renderRoundResults() {
     headerRow1.appendChild(roundLabelTh);
   }
 
-  head.appendChild(headerRow1);
-
   // Row 2: Question headers + total headers
   const headerRow2 = document.createElement('tr');
+
+  head.appendChild(headerRow1);
+  head.appendChild(headerRow2);
 
   for (const round of rounds) {
     const questions = questionsByRound.get(round.number) || [];
@@ -586,8 +587,6 @@ function renderRoundResults() {
     totalTh.classList.add('total-header');
     headerRow2.appendChild(totalTh);
   }
-
-  head.appendChild(headerRow2);
 
   body.innerHTML = '';
 

@@ -21,11 +21,20 @@ const { GameSession } = require('./gameSession');
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const UPLOADS_DIR = path.join(__dirname, '..', 'uploads');
+const STATES_DIR = path.join(__dirname, '..', 'states');
 
 // Check for --free-answer flag to enable manual round configuration panel
 const ENABLE_FREE_ANSWER = process.argv.includes('--free-answer') || process.argv.includes('-f');
 
+// Check for --restore <sessionId> flag to restore a saved session
+let RESTORE_SESSION_ID = null;
+const restoreIndex = process.argv.indexOf('--restore');
+if (restoreIndex !== -1 && restoreIndex + 1 < process.argv.length) {
+  RESTORE_SESSION_ID = process.argv[restoreIndex + 1];
+}
+
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+fs.mkdirSync(STATES_DIR, { recursive: true });
 
 // The address phones dial. Prefers the primary interface (en0 on macOS) and
 // falls back to localhost when there's no LAN — the presenter QR then just
@@ -165,6 +174,60 @@ function pushResults() {
   }, 150);
 }
 
+// ---- Session persistence ----
+
+function generateSessionId() {
+  return crypto.randomBytes(8).toString('hex');
+}
+
+function getSessionFilePath(sessionId) {
+  return path.join(STATES_DIR, `${sessionId}.json`);
+}
+
+function saveSession(session, sessionId) {
+  try {
+    const state = session.toSerializableState();
+    const data = {
+      sessionId,
+      savedAt: Date.now(),
+      state
+    };
+    fs.writeFileSync(getSessionFilePath(sessionId), JSON.stringify(data, null, 2));
+    console.log(`[session] Saved session ${sessionId}`);
+  } catch (err) {
+    console.error(`[session] Failed to save session ${sessionId}:`, err.message);
+  }
+}
+
+function loadSession(sessionId) {
+  try {
+    const filePath = getSessionFilePath(sessionId);
+    if (!fs.existsSync(filePath)) {
+      console.error(`[session] Session file not found: ${sessionId}`);
+      return null;
+    }
+    const content = fs.readFileSync(filePath, 'utf8');
+    const data = JSON.parse(content);
+    console.log(`[session] Loaded session ${sessionId} (saved at ${new Date(data.savedAt).toISOString()})`);
+    return data.state;
+  } catch (err) {
+    console.error(`[session] Failed to load session ${sessionId}:`, err.message);
+    return null;
+  }
+}
+
+function deleteSession(sessionId) {
+  try {
+    const filePath = getSessionFilePath(sessionId);
+    if (fs.existsSync(filePath)) {
+      fs.unlinkSync(filePath);
+      console.log(`[session] Deleted session ${sessionId}`);
+    }
+  } catch (err) {
+    console.error(`[session] Failed to delete session ${sessionId}:`, err.message);
+  }
+}
+
 const bus = {
   playersChanged() {
     io
@@ -260,6 +323,11 @@ const bus = {
     io.emit('stateChange', { state });
     pushAdmins();
     pushResults();
+
+    // Save session when entering REVEAL state (after each question ends)
+    if (state === 'REVEAL') {
+      saveSession(session, sessionId);
+    }
   },
 
   kicked(socketId) {
@@ -277,11 +345,37 @@ const bus = {
   }
 };
 
+// Generate session ID and handle restore
+let sessionId = generateSessionId();
+let restoredFromSession = false;
+
+if (RESTORE_SESSION_ID) {
+  const savedState = loadSession(RESTORE_SESSION_ID);
+  if (savedState) {
+    sessionId = RESTORE_SESSION_ID;
+    restoredFromSession = true;
+    console.log(`[session] Restoring session ${sessionId}`);
+  } else {
+    console.error(`[session] Could not restore session ${RESTORE_SESSION_ID}, starting fresh`);
+  }
+} else {
+  console.log(`[session] New session: ${sessionId}`);
+}
+
 const session = new GameSession({
   repo,
   bus,
   enableFreeAnswer: ENABLE_FREE_ANSWER
 });
+
+// Restore session state if needed
+if (restoredFromSession) {
+  const savedState = loadSession(sessionId);
+  if (savedState) {
+    session.restoreFromState(savedState);
+    console.log(`[session] Session ${sessionId} restored successfully`);
+  }
+}
 
 io.on('connection', socket => {
   /*
@@ -739,7 +833,7 @@ function printBanner() {
           : '  [только с этого компьютера]'
       ),
     '',
-    `  ПИН               ${session.pin}`
+    `  СЕССИЯ            ${sessionId}` + (restoredFromSession ? ' (restored)' : '')
   ].join('\n'));
 
   QRCode.toString(

@@ -1152,6 +1152,9 @@ class GameSession {
 
     this.state = 'REVEAL';
 
+    // Notify bus of state change - this triggers session save in index.js
+    this.bus.stateChange('REVEAL');
+
     this.freeAnswerPhase = null;
     this.freeAnswerPauseReason = null;
     this.freeAnswerRemainingMs = null;
@@ -1519,6 +1522,8 @@ class GameSession {
     this.freeAnswerResults.set(this.idx, questionResults);
 
     this.state = 'REVEAL';
+    // Notify bus of state change - this triggers session save in index.js
+    this.bus.stateChange('REVEAL');
     this.freeAnswerPhase = null;
     this.freeAnswerPauseReason = null;
     this.freeAnswerRemainingMs = null;
@@ -1582,6 +1587,8 @@ class GameSession {
     this.freeAnswerResults.set(this.idx, questionResults);
 
     this.state = 'REVEAL';
+    // Notify bus of state change - this triggers session save in index.js
+    this.bus.stateChange('REVEAL');
     this.freeAnswerPhase = null;
     this.freeAnswerPauseReason = null;
     this.freeAnswerRemainingMs = null;
@@ -2154,6 +2161,152 @@ class GameSession {
     }
 
     return snap;
+  }
+
+  // ---- Session persistence ----
+
+  // Convert the session state to a serializable object
+  toSerializableState() {
+    // Convert Map to array for serialization
+    const playersArray = [...this.players.entries()].map(([token, p]) => ({
+      token,
+      nickname: p.nickname,
+      connected: p.connected,
+      socketId: p.socketId,
+      hasNetwork: p.hasNetwork,
+      lastPing: p.lastPing,
+      score: p.score,
+      cumTimeMs: p.cumTimeMs,
+      eligibleFrom: p.eligibleFrom,
+      current: p.current,
+      lastResult: p.lastResult,
+      freeAnswerDraft: p.freeAnswerDraft,
+      joinedAt: p.joinedAt
+    }));
+
+    // Convert freeAnswerResults Map to array
+    const freeAnswerResultsArray = [...this.freeAnswerResults.entries()].map(([questionIndex, results]) => ({
+      questionIndex,
+      results: [...results.entries()].map(([token, result]) => ({
+        token,
+        answer: result.answer,
+        correct: result.correct
+      }))
+    }));
+
+    // Convert freeAnswerGame if present
+    const freeAnswerGame = this.freeAnswerGame ? {
+      rounds: this.freeAnswerGame.rounds.map(round => ({
+        number: round.number,
+        questions: round.questions.map(q => ({ number: q.number }))
+      }))
+    } : null;
+
+    return {
+      state: this.state,
+      order: this.order,
+      idx: this.idx,
+      current: this.current,
+      pendingType: this.pendingType,
+      qStart: this.qStart,
+      qLimit: this.qLimit,
+      freeAnswerPhase: this.freeAnswerPhase,
+      freeAnswerPhaseStart: this.freeAnswerPhaseStart,
+      freeAnswerPhaseLimit: this.freeAnswerPhaseLimit,
+      freeAnswerSubQuestion: this.freeAnswerSubQuestion,
+      freeAnswerPauseReason: this.freeAnswerPauseReason,
+      freeAnswerRemainingMs: this.freeAnswerRemainingMs,
+      freeAnswerResults: freeAnswerResultsArray,
+      freeAnswerGame: freeAnswerGame,
+      revealFromSkipOrRestart: this.revealFromSkipOrRestart,
+      players: playersArray,
+      pin: this.pin,
+      teams: this.teams,
+      enableFreeAnswer: this.enableFreeAnswer
+    };
+  }
+
+  // Restore session state from a serialized object
+  restoreFromState(savedState) {
+    // Restore basic state
+    this.state = savedState.state;
+    this.order = savedState.order || [];
+    this.idx = savedState.idx ?? -1;
+    this.current = savedState.current || null;
+    this.pendingType = savedState.pendingType || 'normal';
+    this.qStart = savedState.qStart ?? 0;
+    this.qLimit = savedState.qLimit ?? 60;
+    this.freeAnswerPhase = savedState.freeAnswerPhase || null;
+    this.freeAnswerPhaseStart = savedState.freeAnswerPhaseStart ?? 0;
+    this.freeAnswerPhaseLimit = savedState.freeAnswerPhaseLimit ?? 0;
+    this.freeAnswerSubQuestion = savedState.freeAnswerSubQuestion ?? 0;
+    this.freeAnswerPauseReason = savedState.freeAnswerPauseReason || null;
+    this.freeAnswerRemainingMs = savedState.freeAnswerRemainingMs ?? null;
+    this.revealFromSkipOrRestart = savedState.revealFromSkipOrRestart ?? false;
+
+    // Restore freeAnswerResults
+    this.freeAnswerResults = new Map();
+    if (savedState.freeAnswerResults) {
+      for (const { questionIndex, results } of savedState.freeAnswerResults) {
+        const resultsMap = new Map();
+        for (const { token, answer, correct } of results) {
+          resultsMap.set(token, { answer, correct });
+        }
+        this.freeAnswerResults.set(questionIndex, resultsMap);
+      }
+    }
+
+    // Restore freeAnswerGame
+    if (savedState.freeAnswerGame) {
+      this.freeAnswerGame = {
+        rounds: savedState.freeAnswerGame.rounds.map(round => ({
+          number: round.number,
+          questions: round.questions.map(q => ({ number: q.number }))
+        }))
+      };
+    } else {
+      this.freeAnswerGame = null;
+    }
+
+    // Restore players
+    this.players = new Map();
+    if (savedState.players) {
+      for (const p of savedState.players) {
+        this.players.set(p.token, {
+          token: p.token,
+          nickname: p.nickname,
+          connected: p.connected ?? false,
+          socketId: p.socketId || null,
+          hasNetwork: p.hasNetwork ?? false,
+          lastPing: p.lastPing ?? 0,
+          score: p.score ?? 0,
+          cumTimeMs: p.cumTimeMs ?? 0,
+          eligibleFrom: p.eligibleFrom ?? 0,
+          current: p.current || null,
+          lastResult: p.lastResult || null,
+          freeAnswerDraft: p.freeAnswerDraft ?? '',
+          joinedAt: p.joinedAt ?? Date.now()
+        });
+      }
+    }
+
+    // Restore pin and teams
+    this.pin = savedState.pin || this.pin;
+    this.teams = savedState.teams || this.teams;
+
+    // Rebuild pinToTeam map
+    this.pinToTeam = new Map();
+    for (const team of this.teams) {
+      this.pinToTeam.set(String(team.pin), team.name);
+    }
+
+    // Clear auto timer
+    this.clearAuto();
+
+    // Notify clients of state change
+    this.bus.stateChange(this.state);
+    this.bus.playersChanged({});
+    this.bus.adminChanged?.();
   }
 }
 
