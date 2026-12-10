@@ -156,7 +156,7 @@ class GameSession {
         (_, questionIndex) => ({ number: questionIndex + 1 })
       );
       return {
-        number: roundIndex + 1,
+        number: roundIndex,
         questions
       };
     });
@@ -216,7 +216,7 @@ class GameSession {
           number:
             Number.isInteger(round.number)
               ? round.number
-              : roundIndex + 1,
+              : roundIndex,
 
           // A round now only carries a question count. The type of each
           // question (normal/blitz/duplet) is chosen by the operator at
@@ -751,6 +751,8 @@ class GameSession {
         this.finalizeFreeAnswer();
         return false;
       }
+    } else if (this.freeAnswerPhase === 'paused') {
+      // Allow drafting during pause (between subquestions or manual pause)
     } else {
       return false;
     }
@@ -806,7 +808,8 @@ class GameSession {
 
     if (
       this.freeAnswerPhase !== 'active' &&
-      this.freeAnswerPhase !== 'recording'
+      this.freeAnswerPhase !== 'recording' &&
+      this.freeAnswerPhase !== 'paused'
     ) {
       return;
     }
@@ -891,6 +894,13 @@ class GameSession {
           Date.now();
 
         this.freeAnswerPhaseLimit = 0;
+
+        // Clear p.current so players can submit answers during the pause phase.
+        // The previous answer submitted during active phase is preserved in
+        // freeAnswerResults, but p.current would block new submissions.
+        for (const p of this.players.values()) {
+          p.current = null;
+        }
 
         this.bus.freeAnswerPhase({
           phase: 'paused',
@@ -1218,10 +1228,12 @@ class GameSession {
       return false;
     }
 
-    const result = results.get(token);
+    let result = results.get(token);
 
-    if (!result || !String(result.answer ?? '').trim()) {
-      return false;
+    // If no result yet, create one — admin can mark empty answer as correct
+    if (!result) {
+      result = { answer: '', correct: false };
+      results.set(token, result);
     }
 
     // Toggle the mark: first click awards one point, second click removes it.
@@ -1968,6 +1980,99 @@ class GameSession {
         }
         return allAnswers;
       })()
+    };
+  }
+
+  // Results snapshot for public /results page — read-only view.
+  // This mirrors the admin data structure but only includes what's needed
+  // for the results table display, without requiring admin auth.
+  resultsSnapshot() {
+    const { ranks } =
+      rankPlayers([
+        ...this.players.values()
+      ]);
+
+    const allPlayers = [];
+
+    for (const team of this.teams) {
+      const p = [...this.players.values()].find(
+        x => x.nickname === team.name
+      );
+
+      if (p) {
+        allPlayers.push({
+          token: p.token,
+          nickname: p.nickname,
+          score: p.score,
+          connected: p.connected,
+          rank: ranks.get(p.token)
+        });
+      } else {
+        allPlayers.push({
+          token: `team-${team.pin}`,
+          nickname: team.name,
+          score: 0,
+          connected: false,
+          rank: null
+        });
+      }
+    }
+
+    return {
+      state: this.state,
+      pin: this.pin,
+      teams: this.teams.map(t => ({ name: t.name, pin: t.pin })),
+      rounds: this.loadRounds(),
+      enableFreeAnswer: this.enableFreeAnswer,
+      freeAnswerGame: this.freeAnswerGame,
+      pendingType: this.pendingType,
+      qNum: this.idx + 1,
+      qTotal: this.order.length,
+      currentIndex: this.idx,
+      currentQuestion: this.current
+        ? {
+            roundNumber: this.current.roundNumber,
+            questionNumber: this.current.questionNumber,
+            type: this.current.type
+          }
+        : null,
+      freeAnswerPhase: this.freeAnswerPhase,
+      freeAnswerSubQuestion: this.freeAnswerSubQuestion,
+      freeAnswerPhaseStart: this.freeAnswerPhaseStart,
+      freeAnswerPhaseLimit: this.freeAnswerPhaseLimit,
+      freeAnswerPauseReason: this.freeAnswerPauseReason,
+      freeAnswerRemainingMs: this.freeAnswerRemainingMs,
+      players: allPlayers,
+      connectedCount: this.connected().length,
+      settings: this.settings(),
+      // For results table: flat answers array keyed by question index
+      // Each entry: { questionIndex, answers: [{ token, nickname, answer, correct }] }
+      // Include placeholder entries for unconnected teams (like adminSnapshot)
+      answers: this.order.map((_, questionIndex) => {
+        const results = this.freeAnswerGradingSnapshot(questionIndex);
+        // Add placeholder entries for unconnected teams
+        const allAnswers = results.map(r => ({
+          token: r.token,
+          nickname: r.nickname,
+          answer: r.answer,
+          correct: r.correct
+        }));
+        for (const team of this.teams) {
+          if (!results.some(r => r.nickname === team.name)) {
+            allAnswers.push({
+              token: `team-${team.pin}`,
+              nickname: team.name,
+              answer: '',
+              correct: false,
+              isPlaceholder: true
+            });
+          }
+        }
+        return {
+          questionIndex,
+          answers: allAnswers
+        };
+      })
     };
   }
 

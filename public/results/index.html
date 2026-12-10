@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>МАРАФОН ПО КВРМ — РЕЗУЛЬТАТЫ</title>
+
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <link rel="stylesheet" href="/shared/theme.css">
+  <link rel="stylesheet" href="/admin/admin.css">
+  <link rel="stylesheet" href="/results/results.css">
+
+  <script src="/shared/theme.js"></script>
+</head>
+
+<body>
+<div class="wrap">
+  <header class="results-header">
+    <h1 class="results-title">ТАБЛИЦА РЕЗУЛЬТАТОВ</h1>
+    <div class="results-meta">
+      <span id="results-state" class="badge">● ЛОББИ</span>
+      <span class="kv" id="results-progress">ГОТОВО</span>
+    </div>
+  </header>
+
+  <main class="results-main">
+    <section class="panel results-panel-full">
+      <div class="panel-head">┌ РЕЗУЛЬТАТЫ ТУРОВ</div>
+
+      <div class="results-tabs">
+        <button class="results-tab-btn active" data-tab="summary">ИТОГ</button>
+        <button class="results-tab-btn" data-tab="details">ПОДРОБНО</button>
+      </div>
+
+      <div class="panel-body gap11">
+        <!-- ИТОГ tab -->
+        <div id="summary-tab" class="results-tab-content active">
+          <div class="round-results-wrap">
+            <table class="grading-table summary-table">
+              <thead id="summary-head">
+                <tr>
+                  <th>КОМАНДА</th>
+                </tr>
+              </thead>
+              <tbody id="summary-body">
+                <tr>
+                  <td class="empty-cell">
+                    ЖДЁМ ИГРУ
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ПОДРОБНО tab -->
+        <div id="details-tab" class="results-tab-content">
+          <div class="round-results-wrap">
+            <table class="grading-table round-results-table">
+              <thead id="round-results-head">
+                <tr>
+                  <th>КОМАНДА</th>
+                </tr>
+              </thead>
+
+              <tbody id="round-results-body">
+                <tr>
+                  <td class="empty-cell">
+                    ЖДЁМ ИГРУ
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/shared/common.js"></script>
+<script src="/results/results.js"></script>
+</body>
+</html>
