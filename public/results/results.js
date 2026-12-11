@@ -307,6 +307,14 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById(tab + '-tab')?.classList.add('active');
     });
   });
+
+  // Back button in header
+  const backBtn = $('btn-back-to-play');
+  if (backBtn) {
+    backBtn.addEventListener('click', () => {
+      window.location.href = '/';
+    });
+  }
 });
 
 /* -------------------------------------------------------------------------- */

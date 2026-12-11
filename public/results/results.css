@@ -9,6 +9,29 @@
   text-align: center;
   border-bottom: 1px solid var(--line);
   background: var(--bg-panel);
+  position: relative;
+}
+
+.btn-back-to-play {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 6px 12px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  color: var(--c-text-soft);
+  background: var(--bg-panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-back-to-play:hover {
+  color: var(--c-text);
+  border-color: var(--c-green);
 }
 
 .results-title {
@@ -50,6 +73,13 @@
   .results-meta {
     flex-wrap: wrap;
     justify-content: center;
+  }
+
+  .btn-back-to-play {
+    top: 8px;
+    left: 8px;
+    padding: 5px 10px;
+    font-size: 10px;
   }
 }
 

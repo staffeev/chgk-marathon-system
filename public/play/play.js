@@ -213,6 +213,8 @@ $('btn-join').addEventListener('click', () => {
   });
 });
 
+$('btn-results').addEventListener('click', goToResults);
+
 $('in-pin').addEventListener('keydown', e => {
   if (e.key === 'Enter') {
     $('btn-join').click();
@@ -470,6 +472,10 @@ function renderQuestion(payload = {}) {
   }
 }
 
+function goToResults() {
+  show('s-result');
+}
+
 function submitFreeAnswer() {
   if (
     !question ||
@@ -496,6 +502,10 @@ function submitFreeAnswer() {
   SFX.play('blip');
 
   updateFreeAnswerUI();
+}
+
+function goToResults() {
+  show('s-result');
 }
 
 function updateFreeAnswerUI() {
