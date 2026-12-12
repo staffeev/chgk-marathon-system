@@ -486,7 +486,7 @@ function updateResultsButtonVisibility() {
 }
 
 function goToResults() {
-  show('s-result');
+  window.location.href = '/results';
 }
 
 function submitFreeAnswer() {
@@ -518,7 +518,7 @@ function submitFreeAnswer() {
 }
 
 function goToResults() {
-  show('s-result');
+  window.location.href = '/results';
 }
 
 function updateFreeAnswerUI() {
