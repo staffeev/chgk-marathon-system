@@ -478,54 +478,11 @@ function renderQuestion(payload = {}) {
   }
 }
 
+// Button is always visible — no state-based hiding
+// The function is kept for compatibility but does nothing now
 function updateResultsButtonVisibility() {
-  const btnResults = $('btn-results');
-  if (!btnResults) return;
-
-  // Check if we have round info from the snapshot
-  // Server sends rounds directly in the payload (not nested under .sync)
-  const rounds = question?.rounds;
-  console.log('[updateResultsButtonVisibility]', {
-    hasQuestion: !!question,
-    roundNumber: question?.roundNumber,
-    questionNumber: question?.questionNumber,
-    rounds,
-    freeAnswerRecording,
-    freeAnswerPaused,
-    questionPhase: question?.phase,
-  });
-
-  if (!rounds || !Array.isArray(rounds) || rounds.length === 0) {
-    console.log('[updateResultsButtonVisibility] No rounds data, hiding');
-    btnResults.hidden = true;
-    return;
-  }
-
-  const roundIndex = (question?.roundNumber ?? 1) + 1;
-  const questionsInRound = rounds[roundIndex];
-
-  // Check if this is the last question in the round
-  const isLastInRound = question?.questionNumber === questionsInRound;
-
-  // Show button only after recording phase ends (not during active/paused/recording)
-  // freeAnswerRecording is true during the 10s recording phase
-  // freeAnswerPaused is true during pause between subquestions
-  // question.phase === 'active' during the main answering phase
-  const recordingEnded = !freeAnswerRecording && !freeAnswerPaused && question?.phase !== 'active';
-
-  console.log('[updateResultsButtonVisibility] Decision', {
-    roundIndex,
-    questionsInRound,
-    isLastInRound,
-    recordingEnded,
-    show: isLastInRound && recordingEnded
-  });
-
-  if (isLastInRound && recordingEnded) {
-    btnResults.hidden = false;
-  } else {
-    btnResults.hidden = true;
-  }
+  // Button is always visible — no state-based hiding needed
+  return;
 }
 
 function goToResults() {

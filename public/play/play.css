@@ -484,15 +484,13 @@ body {
   display: none;
 }
 
-/* Results button — centered on screen, styled like back-to-play button on results page */
-.btn-results {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  padding: 6px 16px;
+/* Results button under the answer input — like "К вопросам" on results page */
+.btn-results-bottom {
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px;
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: bold;
   letter-spacing: 1px;
   color: var(--c-text-soft);
@@ -501,27 +499,21 @@ body {
   border-radius: 4px;
   cursor: pointer;
   transition: all 0.15s ease;
+  text-align: center;
   white-space: nowrap;
   z-index: 100;
 }
 
-.btn-results:hover {
+.btn-results-bottom:hover {
   color: var(--c-text);
   border-color: var(--c-green);
 }
 
-.btn-results[hidden] {
-  display: none;
-}
-
+/* On narrow screens, make full-width button stay nice */
 @media (max-width: 480px) {
-  .btn-results {
-    top: auto;
-    bottom: 8px;
-    left: 50%;
-    transform: translateX(-50%);
-    padding: 5px 12px;
-    font-size: 10px;
+  .btn-results-bottom {
+    padding: 6px;
+    font-size: 11px;
   }
 }
 
