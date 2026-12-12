@@ -484,6 +484,47 @@ body {
   display: none;
 }
 
+/* Results button — centered on screen, styled like back-to-play button on results page */
+.btn-results {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 6px 16px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  color: var(--c-text-soft);
+  background: var(--bg-panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+  z-index: 100;
+}
+
+.btn-results:hover {
+  color: var(--c-text);
+  border-color: var(--c-green);
+}
+
+.btn-results[hidden] {
+  display: none;
+}
+
+@media (max-width: 480px) {
+  .btn-results {
+    top: auto;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 5px 12px;
+    font-size: 10px;
+  }
+}
+
 /* ---- RESULT / RANK / FINAL ---- */
 
 .r-title {

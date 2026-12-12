@@ -364,6 +364,7 @@ function applySnapshot(snap) {
       break;
 
     case 'REVEAL':
+      console.log('[applySnapshot] REVEAL state');
       countdown.stop();
       resetFreeAnswerState();
 
@@ -399,6 +400,7 @@ socket.on('playerCount', d => {
 });
 
 socket.on('stateChange', d => {
+  console.log('[stateChange] received', d);
   if (d.state === 'LOBBY' && store.token) {
     question = null;
     resetFreeAnswerState();
@@ -432,6 +434,7 @@ socket.on('questionStart', payload => {
 });
 
 function renderQuestion(payload = {}) {
+  console.log('[renderQuestion] called', { question, payload });
   if (!question) return;
 
   $('q-nick').textContent = me.nickname;
@@ -463,12 +466,65 @@ function renderQuestion(payload = {}) {
 
   updateFreeAnswerUI();
 
+  // Check if this is the last question in the round and recording has ended
+  updateResultsButtonVisibility();
+
   show('s-question');
 
   if (freeAnswerPaused) {
     countdown.stop();
   } else {
     startQuestionCountdown(payload);
+  }
+}
+
+function updateResultsButtonVisibility() {
+  const btnResults = $('btn-results');
+  if (!btnResults) return;
+
+  // Check if we have round info from the snapshot
+  // Server sends rounds directly in the payload (not nested under .sync)
+  const rounds = question?.rounds;
+  console.log('[updateResultsButtonVisibility]', {
+    hasQuestion: !!question,
+    roundNumber: question?.roundNumber,
+    questionNumber: question?.questionNumber,
+    rounds,
+    freeAnswerRecording,
+    freeAnswerPaused,
+    questionPhase: question?.phase,
+  });
+
+  if (!rounds || !Array.isArray(rounds) || rounds.length === 0) {
+    console.log('[updateResultsButtonVisibility] No rounds data, hiding');
+    btnResults.hidden = true;
+    return;
+  }
+
+  const roundIndex = (question?.roundNumber ?? 1) + 1;
+  const questionsInRound = rounds[roundIndex];
+
+  // Check if this is the last question in the round
+  const isLastInRound = question?.questionNumber === questionsInRound;
+
+  // Show button only after recording phase ends (not during active/paused/recording)
+  // freeAnswerRecording is true during the 10s recording phase
+  // freeAnswerPaused is true during pause between subquestions
+  // question.phase === 'active' during the main answering phase
+  const recordingEnded = !freeAnswerRecording && !freeAnswerPaused && question?.phase !== 'active';
+
+  console.log('[updateResultsButtonVisibility] Decision', {
+    roundIndex,
+    questionsInRound,
+    isLastInRound,
+    recordingEnded,
+    show: isLastInRound && recordingEnded
+  });
+
+  if (isLastInRound && recordingEnded) {
+    btnResults.hidden = false;
+  } else {
+    btnResults.hidden = true;
   }
 }
 
@@ -612,6 +668,7 @@ socket.on('freeAnswerPhase', payload => {
   }
 
   if (payload.phase === 'active') {
+    console.log('[freeAnswerPhase] active started', { subQuestion: payload.subQuestion });
     cancelDraftSync();
 
     freeAnswerPaused = false;
@@ -634,10 +691,13 @@ socket.on('freeAnswerPhase', payload => {
     updateFreeAnswerUI();
     startQuestionCountdown(payload);
 
+    updateResultsButtonVisibility();
+
     return;
   }
 
   if (payload.phase === 'recording') {
+    console.log('[freeAnswerPhase] recording started');
     cancelDraftSync();
 
     freeAnswerPaused = false;
@@ -653,6 +713,34 @@ socket.on('freeAnswerPhase', payload => {
       ...payload,
       timeLimit: payload.timeLimit ?? 10
     });
+
+    updateResultsButtonVisibility();
+  }
+
+  if (payload.phase === 'active') {
+    cancelDraftSync();
+
+    freeAnswerPaused = false;
+    freeAnswerRecording = false;
+
+    question.phase = 'active';
+
+    if (payload.subQuestion != null) {
+      question.subQuestion = payload.subQuestion;
+    }
+
+    if (payload.timeLimit != null) {
+      question.phaseTimeLimit = payload.timeLimit;
+    }
+
+    if (payload.phaseTimeLimit != null) {
+      question.phaseTimeLimit = payload.phaseTimeLimit;
+    }
+
+    updateFreeAnswerUI();
+    startQuestionCountdown(payload);
+
+    updateResultsButtonVisibility();
   }
 });
 
@@ -666,12 +754,21 @@ socket.on('answerAck', payload => {
 });
 
 socket.on('questionEnd', data => {
+  console.log('[questionEnd] received', data);
   cancelDraftSync();
   countdown.stop();
+
+  // Recording phase has ended - reset recording flags
+  freeAnswerRecording = false;
+  freeAnswerPaused = false;
+  console.log('[questionEnd] flags reset', { freeAnswerRecording, freeAnswerPaused });
 
   $('q-answer').disabled = true;
   $('btn-submit-answer').disabled = true;
   $('q-warning').hidden = true;
+
+  // Check results button visibility after question ends
+  updateResultsButtonVisibility();
 
   // If the question was restarted, reset state for the new attempt
   if (data && data.restarted) {
