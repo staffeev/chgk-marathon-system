@@ -213,6 +213,8 @@ $('btn-join').addEventListener('click', () => {
   });
 });
 
+$('btn-results').addEventListener('click', goToResults);
+
 $('in-pin').addEventListener('keydown', e => {
   if (e.key === 'Enter') {
     $('btn-join').click();
@@ -362,6 +364,7 @@ function applySnapshot(snap) {
       break;
 
     case 'REVEAL':
+      console.log('[applySnapshot] REVEAL state');
       countdown.stop();
       resetFreeAnswerState();
 
@@ -397,6 +400,7 @@ socket.on('playerCount', d => {
 });
 
 socket.on('stateChange', d => {
+  console.log('[stateChange] received', d);
   if (d.state === 'LOBBY' && store.token) {
     question = null;
     resetFreeAnswerState();
@@ -430,6 +434,7 @@ socket.on('questionStart', payload => {
 });
 
 function renderQuestion(payload = {}) {
+  console.log('[renderQuestion] called', { question, payload });
   if (!question) return;
 
   $('q-nick').textContent = me.nickname;
@@ -461,6 +466,9 @@ function renderQuestion(payload = {}) {
 
   updateFreeAnswerUI();
 
+  // Check if this is the last question in the round and recording has ended
+  updateResultsButtonVisibility();
+
   show('s-question');
 
   if (freeAnswerPaused) {
@@ -468,6 +476,17 @@ function renderQuestion(payload = {}) {
   } else {
     startQuestionCountdown(payload);
   }
+}
+
+// Button is always visible — no state-based hiding
+// The function is kept for compatibility but does nothing now
+function updateResultsButtonVisibility() {
+  // Button is always visible — no state-based hiding needed
+  return;
+}
+
+function goToResults() {
+  window.location.href = '/results';
 }
 
 function submitFreeAnswer() {
@@ -496,6 +515,10 @@ function submitFreeAnswer() {
   SFX.play('blip');
 
   updateFreeAnswerUI();
+}
+
+function goToResults() {
+  window.location.href = '/results';
 }
 
 function updateFreeAnswerUI() {
@@ -602,6 +625,7 @@ socket.on('freeAnswerPhase', payload => {
   }
 
   if (payload.phase === 'active') {
+    console.log('[freeAnswerPhase] active started', { subQuestion: payload.subQuestion });
     cancelDraftSync();
 
     freeAnswerPaused = false;
@@ -624,10 +648,13 @@ socket.on('freeAnswerPhase', payload => {
     updateFreeAnswerUI();
     startQuestionCountdown(payload);
 
+    updateResultsButtonVisibility();
+
     return;
   }
 
   if (payload.phase === 'recording') {
+    console.log('[freeAnswerPhase] recording started');
     cancelDraftSync();
 
     freeAnswerPaused = false;
@@ -643,6 +670,34 @@ socket.on('freeAnswerPhase', payload => {
       ...payload,
       timeLimit: payload.timeLimit ?? 10
     });
+
+    updateResultsButtonVisibility();
+  }
+
+  if (payload.phase === 'active') {
+    cancelDraftSync();
+
+    freeAnswerPaused = false;
+    freeAnswerRecording = false;
+
+    question.phase = 'active';
+
+    if (payload.subQuestion != null) {
+      question.subQuestion = payload.subQuestion;
+    }
+
+    if (payload.timeLimit != null) {
+      question.phaseTimeLimit = payload.timeLimit;
+    }
+
+    if (payload.phaseTimeLimit != null) {
+      question.phaseTimeLimit = payload.phaseTimeLimit;
+    }
+
+    updateFreeAnswerUI();
+    startQuestionCountdown(payload);
+
+    updateResultsButtonVisibility();
   }
 });
 
@@ -656,12 +711,21 @@ socket.on('answerAck', payload => {
 });
 
 socket.on('questionEnd', data => {
+  console.log('[questionEnd] received', data);
   cancelDraftSync();
   countdown.stop();
+
+  // Recording phase has ended - reset recording flags
+  freeAnswerRecording = false;
+  freeAnswerPaused = false;
+  console.log('[questionEnd] flags reset', { freeAnswerRecording, freeAnswerPaused });
 
   $('q-answer').disabled = true;
   $('btn-submit-answer').disabled = true;
   $('q-warning').hidden = true;
+
+  // Check results button visibility after question ends
+  updateResultsButtonVisibility();
 
   // If the question was restarted, reset state for the new attempt
   if (data && data.restarted) {

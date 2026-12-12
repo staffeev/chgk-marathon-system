@@ -484,6 +484,39 @@ body {
   display: none;
 }
 
+/* Results button under the answer input — like "К вопросам" on results page */
+.btn-results-bottom {
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  color: var(--c-text-soft);
+  background: var(--bg-panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-align: center;
+  white-space: nowrap;
+  z-index: 100;
+}
+
+.btn-results-bottom:hover {
+  color: var(--c-text);
+  border-color: var(--c-green);
+}
+
+/* On narrow screens, make full-width button stay nice */
+@media (max-width: 480px) {
+  .btn-results-bottom {
+    padding: 6px;
+    font-size: 11px;
+  }
+}
+
 /* ---- RESULT / RANK / FINAL ---- */
 
 .r-title {

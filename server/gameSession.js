@@ -692,6 +692,9 @@ class GameSession {
       );
     }
 
+    // Include rounds config so client can detect last question in round
+    const rounds = this.freeAnswerGame?.rounds?.map(r => r.questions.length) || [];
+
     return {
       index: this.idx,
 
@@ -716,7 +719,9 @@ class GameSession {
       phaseStartTime: this.freeAnswerPhaseStart,
 
       pauseReason: this.freeAnswerPauseReason,
-      remainingMs
+      remainingMs,
+
+      rounds
     };
   }
 
