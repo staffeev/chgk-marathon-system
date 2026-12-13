@@ -317,36 +317,43 @@
   z-index: 55; /* cells below header but above everything else */
 }
 
-/* Σ column — sticky second column in summary table */
-/* Header above cells (z-index: 51 for header, 50 for cells) */
+/* Σ column — EXACT COPY of team column CSS, only width and left position differ */
+/* Sigma header - matches team header exactly except width and left position */
 .summary-table .sigma-header {
   position: sticky;
   top: 0;
   left: 100px; /* width of team column */
+  z-index: 60; /* header highest, same as team header */
   min-width: 36px;
-  max-width: 48px;
   width: 36px;
+  max-width: 36px;
   text-align: center;
   background: var(--bg-panel);
+  /* Ensure fully opaque background — no transparency at all */
   background-color: var(--bg-panel);
-  /* Ensure fully opaque background — no transparency */
+  /* Force opaque rendering */
+  opacity: 1;
+  /* Create explicit stacking context */
   isolation: isolate;
-  z-index: 51; /* header выше ячеек данных */
 }
 
+/* Sigma cell - matches team cell exactly except width and left position */
 .summary-table .sigma-cell {
   position: sticky;
   top: 0;
   left: 100px; /* width of team column */
+  z-index: 55; /* cells below header but above everything else, same as team cell */
   min-width: 36px;
-  max-width: 48px;
   width: 36px;
+  max-width: 36px;
   text-align: center;
   background: var(--bg-panel);
+  /* Ensure fully opaque background — no transparency at all */
   background-color: var(--bg-panel);
-  /* Ensure fully opaque background — no transparency */
+  /* Force opaque rendering */
+  opacity: 1;
+  /* Create explicit stacking context */
   isolation: isolate;
-  z-index: 50; /* данные на уровне общего заголовка */
 }
 
 /* Round total cells in summary table body — sticky when scrolling horizontally */
@@ -431,6 +438,7 @@
   text-align: center;
   background: var(--bg-panel);
   background-color: var(--bg-panel);
+  isolation: isolate;
 }
 
 .summary-table .summary-cell.correct {
