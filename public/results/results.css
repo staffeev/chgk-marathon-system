@@ -183,6 +183,13 @@
   will-change: background;
 }
 
+/* Force uniform question header width - all questions including Q1 should be 42px */
+.round-results-table th.question-header {
+  width: 42px !important;
+  min-width: 36px !important;
+  max-width: 48px !important;
+}
+
 /* Team column — sticky first column */
 .round-results-table th:first-child,
 .round-results-table td:first-child {
@@ -191,6 +198,7 @@
   left: 0;
   z-index: 4;
   min-width: 140px;
+  max-width: 140px;
   text-align: left;
   background: var(--bg-panel);
   /* Ensure fully opaque background — no transparency */
@@ -591,6 +599,13 @@
     background .12s ease,
     color .12s ease;
   cursor: default;
+  text-align: center;
+}
+
+/* Ensure Q1 and all question cells are center-aligned */
+.round-results-table .round-answer-cell.correct,
+.round-results-table .round-answer-cell.empty {
+  text-align: center;
 }
 
 .round-results-table .round-answer-cell.correct {
@@ -649,14 +664,16 @@
   .round-results-table th:first-child,
   .round-results-table td:first-child {
     min-width: 100px;
+    max-width: 100px;
   }
 
-  /* Sigma column stays narrow on mobile */
+  /* Sigma column stays narrow on mobile - position right after team column */
   .round-results-table .sigma-header,
   .round-results-table .sigma-cell {
     min-width: 42px;
     max-width: 48px;
     width: 42px;
+    left: 100px; /* width of team column on mobile */
   }
 
   /* Question and total columns - keep narrow on mobile too */
