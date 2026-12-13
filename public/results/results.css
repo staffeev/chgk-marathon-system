@@ -297,8 +297,8 @@
   top: 0;
   left: 0;
   min-width: 100px;
-  max-width: 120px;
   width: 100px;
+  max-width: 100px;
   text-align: left;
   background: var(--bg-panel);
   /* Ensure fully opaque background — no transparency at all */
