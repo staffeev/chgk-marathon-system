@@ -819,10 +819,6 @@ class GameSession {
       return;
     }
 
-    if (p.current) {
-      return;
-    }
-
     const value = String(answer ?? '');
 
     this.setFreeAnswerDraft(p, value);
@@ -833,6 +829,11 @@ class GameSession {
 
     if (result) {
       result.answer = value;
+    } else {
+      this.freeAnswerResults.get(this.idx)?.set(token, {
+        answer: value,
+        correct: false
+      });
     }
 
     p.current = {

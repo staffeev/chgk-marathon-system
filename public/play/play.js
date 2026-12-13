@@ -350,7 +350,6 @@ function applySnapshot(snap) {
 
       question = snap.question;
 
-      freeAnswerLocked = !!snap.freeAnswer?.locked;
       freeAnswerDraft = snap.freeAnswer?.answer ?? '';
 
       const phase = phaseFromSnapshot(snap);
@@ -478,10 +477,12 @@ function renderQuestion(payload = {}) {
   }
 }
 
-// Button is always visible — no state-based hiding
+// Button is always visible — no state-based hiding needed
 // The function is kept for compatibility but does nothing now
 function updateResultsButtonVisibility() {
   // Button is always visible — no state-based hiding needed
+  // The submit button only disables when the question phase ends
+  // (REVEAL or PODIUM), not after individual answer submissions
   return;
 }
 
@@ -492,7 +493,6 @@ function goToResults() {
 function submitFreeAnswer() {
   if (
     !question ||
-    freeAnswerLocked ||
     (networkProtection && hasNetwork)
   ) {
     return;
@@ -510,8 +510,7 @@ function submitFreeAnswer() {
     answer: freeAnswerDraft
   });
 
-  freeAnswerLocked = true;
-
+  // Do not lock locally - answer can be resubmitted
   SFX.play('blip');
 
   updateFreeAnswerUI();
@@ -533,8 +532,7 @@ function updateFreeAnswerUI() {
 
   const isNetworkBlocked = networkProtection && hasNetwork;
 
-  // If network protection is enabled and network is detected, permanently
-  // block input for this question and clear the draft.
+  // Network protection blocks input when network is detected during a question
   if (isNetworkBlocked && !networkBlockedPermanent) {
     networkBlockedPermanent = true;
     freeAnswerDraft = '';
@@ -549,17 +547,16 @@ function updateFreeAnswerUI() {
     netBlock.hidden = !isNetworkBlocked;
   }
 
+  // During pause, always allow editing and submit (button only blocks
+  // if network is detected, not after answer submission)
   if (freeAnswerPaused) {
-    // During pause, allow editing and submit unless already locked
-    const locked = freeAnswerLocked || isNetworkBlocked || networkBlockedPermanent;
-    input.disabled = locked;
-    button.disabled = locked;
+    const blocked = isNetworkBlocked;
+    input.disabled = blocked;
+    button.disabled = blocked;
 
     phaseLabel.hidden = false;
-    status.textContent = locked
-      ? (isNetworkBlocked || networkBlockedPermanent
-        ? 'ОТКЛЮЧИТЕ ИНТЕРНЕТ'
-        : 'ОТВЕТ ЗАФИКСИРОВАН')
+    status.textContent = blocked
+      ? 'ОТКЛЮЧИТЕ ИНТЕРНЕТ'
       : 'ПАУЗА — МОЖНО ДОПИСЫВАТЬ ОТВЕТ';
 
     $('q-warning').hidden = true;
@@ -569,19 +566,14 @@ function updateFreeAnswerUI() {
   if (freeAnswerRecording) {
     phaseLabel.hidden = false;
 
-    if (freeAnswerLocked || isNetworkBlocked || networkBlockedPermanent) {
-      input.disabled = true;
-      button.disabled = true;
+    // Always allow editing and submit during recording
+    const blocked = isNetworkBlocked;
+    input.disabled = blocked;
+    button.disabled = blocked;
 
-      status.textContent = (isNetworkBlocked || networkBlockedPermanent)
-        ? 'ОТКЛЮЧИТЕ ИНТЕРНЕТ'
-        : 'ОТВЕТ ЗАФИКСИРОВАН';
-    } else {
-      input.disabled = false;
-      button.disabled = false;
-
-      status.textContent = 'ЗАПИСЬ ОТВЕТА';
-    }
+    status.textContent = blocked
+      ? 'ОТКЛЮЧИТЕ ИНТЕРНЕТ'
+      : 'ЗАПИСЬ ОТВЕТА';
 
     $('q-warning').hidden = true;
     return;
@@ -589,13 +581,11 @@ function updateFreeAnswerUI() {
 
   phaseLabel.hidden = true;
 
-  if (freeAnswerLocked || isNetworkBlocked || networkBlockedPermanent) {
+  if (isNetworkBlocked) {
     input.disabled = true;
     button.disabled = true;
 
-    status.textContent = (isNetworkBlocked || networkBlockedPermanent)
-      ? 'ОТКЛЮЧИТЕ ИНТЕРНЕТ'
-      : 'ОТВЕТ ЗАФИКСИРОВАН';
+    status.textContent = 'ОТКЛЮЧИТЕ ИНТЕРНЕТ';
     return;
   }
 

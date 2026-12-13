@@ -196,7 +196,7 @@
   position: sticky;
   top: 0;
   left: 0;
-  z-index: 200; /* highest — team header above team cells */
+  z-index: 199; /* matches sigma-header */
   min-width: 140px;
   width: 140px;
   max-width: 140px;
@@ -213,7 +213,7 @@
   position: sticky;
   top: 0;
   left: 0;
-  z-index: 199; /* below team header, above all other cells */
+  z-index: 198; /* below team header, above all other cells, matches sigma-cell */
   min-width: 140px;
   width: 140px;
   max-width: 140px;
