@@ -250,9 +250,8 @@ function renderSummaryTable() {
   for (const { player, grandTotal, roundTotals } of teamsWithScores) {
     const row = document.createElement('tr');
 
-    if (!player.connected) {
-      row.classList.add('offline');
-    }
+    // All rows get 'online' class - no offline distinction
+    row.classList.add('online');
     if (isPlaceholder(player)) {
       row.classList.add('placeholder');
     }
@@ -624,9 +623,8 @@ function renderRoundResults() {
   for (const player of allTeams) {
     const row = document.createElement('tr');
 
-    if (!player.connected) {
-      row.classList.add('offline');
-    }
+    // All rows get 'online' class - no offline distinction
+    row.classList.add('online');
     if (isPlaceholder(player)) {
       row.classList.add('placeholder');
     }

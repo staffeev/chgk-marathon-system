@@ -190,38 +190,56 @@
   max-width: 48px !important;
 }
 
-/* Team column — sticky first column */
-.round-results-table th:first-child,
+/* Team column — sticky first column (EXACT COPY of sigma column CSS, only width differs) */
+/* Team header - matches sigma-header exactly except width and left position */
+.round-results-table th:first-child {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 200; /* highest — team header above team cells */
+  min-width: 140px;
+  width: 140px;
+  max-width: 140px;
+  text-align: left;
+  background: var(--bg-deep);
+  /* Ensure fully opaque background — no transparency */
+  background-color: var(--bg-deep);
+  /* Create explicit stacking context */
+  isolation: isolate;
+}
+
+/* Team cell - matches sigma-cell exactly except width and left position */
 .round-results-table td:first-child {
   position: sticky;
   top: 0;
   left: 0;
-  z-index: 4;
+  z-index: 199; /* below team header, above all other cells */
   min-width: 140px;
+  width: 140px;
   max-width: 140px;
   text-align: left;
-  background: var(--bg-panel);
+  background: var(--bg-deep);
   /* Ensure fully opaque background — no transparency */
-  background-color: var(--bg-panel);
+  background-color: var(--bg-deep);
   will-change: left;
-  /* Create explicit stacking context for opacity isolation */
+  /* Create explicit stacking context */
   isolation: isolate;
 }
 
 /* Sigma column — positioned right after the team column, highest z-index */
-/* Header higher than cells (like team column: th=5, td=4) */
+/* Header higher than cells */
 .round-results-table .sigma-header {
   position: sticky;
   top: 0;
   left: 140px; /* width of team column - stays right after frozen team column */
-  z-index: 101; /* header выше ячеек данных */
+  z-index: 199; /* header чуть ниже team header, выше всех ячеек */
   min-width: 42px;
   width: 42px;
   max-width: 48px;
   text-align: center;
-  background: var(--bg-panel);
+  background: var(--bg-deep); /* white background for sigma column */
   /* Ensure fully opaque background — no transparency */
-  background-color: var(--bg-panel);
+  background-color: var(--bg-deep);
   /* Create explicit stacking context */
   isolation: isolate;
 }
@@ -230,33 +248,17 @@
   position: sticky;
   top: 0;
   left: 140px; /* width of team column - stays right after frozen team column */
-  z-index: 100; /* данные ниже заголовка */
+  z-index: 198; /* данные ниже заголовка, но выше основных ячеек */
   min-width: 42px;
   width: 42px;
   max-width: 48px;
   text-align: center;
-  background: var(--bg-panel);
+  background: var(--bg-deep);
   /* Ensure fully opaque background — no transparency */
-  background-color: var(--bg-panel);
+  background-color: var(--bg-deep);
   will-change: left;
   /* Create explicit stacking context */
   isolation: isolate;
-}
-
-.round-results-table th:first-child,
-.round-results-table td:first-child {
-  position: sticky;
-  left: 0;
-  z-index: 2;
-  min-width: 140px;
-  text-align: left;
-  background: var(--bg-panel);
-  /* Ensure opaque background so content doesn't show through during scroll */
-  background-color: var(--bg-panel);
-}
-
-.round-results-table th:first-child {
-  z-index: 4;
 }
 
 /* Summary table (ИТОГ tab) — simple team list, columns scroll together */
@@ -366,13 +368,15 @@
   border-bottom: none;
 }
 
-.summary-table tr.offline td {
-  background: rgba(var(--c-red-rgb), .07);
-  color: var(--c-red-soft);
+/* Offline teams in summary table — normal black text on white background */
+.summary-table tr.offline {
+  color: var(--c-text);
+  background: var(--bg-deep);
 }
 
 .summary-table tr.offline .team-cell {
-  color: var(--c-red-tint);
+  color: var(--c-text);
+  /* Ensure black team name on white */
 }
 
 .summary-table tr.placeholder {
@@ -454,7 +458,8 @@
 .round-results-table th.round-label-header {
   position: sticky;
   top: 0;
-  background: var(--bg-panel);
+  background: var(--bg-deep);
+  background-color: var(--bg-deep);
   color: var(--c-amber);
   font-size: 9px;
   letter-spacing: 1px;
@@ -473,7 +478,8 @@
 .round-results-table th.question-header {
   position: sticky;
   top: var(--header-row-1-height);
-  background: var(--bg-panel);
+  background: var(--bg-deep);
+  background-color: var(--bg-deep);
   color: var(--c-green);
   font-size: 9px;
   letter-spacing: 1px;
@@ -490,7 +496,8 @@
 .round-results-table th.total-header {
   position: sticky;
   top: var(--header-row-1-height);
-  background: var(--bg-panel);
+  background: var(--bg-deep);
+  background-color: var(--bg-deep);
   color: var(--c-magenta);
   font-size: 9px;
   letter-spacing: 1px;
@@ -505,12 +512,15 @@
 
 /* Team header (spans both header rows) */
 .round-results-table th.team-header {
-  background: var(--bg-panel);
+  background: var(--bg-deep);
+  background-color: var(--bg-deep);
   color: var(--c-green);
   font-size: 9px;
   letter-spacing: 1px;
   /* Green stripe removed — border-right omitted to avoid visual artifact next to Σ column */
   vertical-align: middle;
+  z-index: 200;
+  isolation: isolate;
 }
 
 /* Total cells in rows */
@@ -542,18 +552,7 @@
   border-bottom: none;
 }
 
-.round-results-table tr.offline td {
-  background: rgba(var(--c-red-rgb), .07);
-  color: var(--c-red-soft);
-}
-
-.round-results-table tr.offline .team-cell {
-  color: var(--c-red-tint);
-}
-
-.round-results-table tr.offline .round-answer-cell {
-  color: var(--c-red-soft);
-}
+/* All rows are online - no offline distinction */
 
 .round-results-table tr.placeholder {
   opacity: 0.6;
@@ -580,6 +579,11 @@
   max-width: 200px;
   overflow: hidden;
   text-overflow: ellipsis;
+  /* Ensure team cell inherits sticky behavior and is fully opaque */
+  background: var(--bg-deep);
+  background-color: var(--bg-deep);
+  isolation: isolate;
+  z-index: 199;
 }
 
 .round-results-table .result-cell {
@@ -595,6 +599,7 @@
   white-space: normal;
   overflow-wrap: anywhere;
   color: var(--c-text-soft);
+  background: var(--bg-deep); /* default white background for answer cells */
   transition:
     background .12s ease,
     color .12s ease;

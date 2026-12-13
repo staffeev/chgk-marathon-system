@@ -51,3 +51,7 @@ CLAUDE.md
 
 # game session files
 states
+
+.env
+
+game_config.json
